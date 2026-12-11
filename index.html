@@ -404,6 +404,7 @@
       <div class="field"><label for="fixedCharge">Fixed charges and other non-energy charges per bill</label><input id="fixedCharge" type="number" min="0" step="0.01" placeholder="Enter 0 if none"></div>
       <button id="applyBills" class="btn btn-primary" type="button">Generate proposal from bills</button>
       <button id="solarExample" class="btn" type="button">Load Saint Lucia example</button>
+      <button id="solarPdf" class="btn" type="button">Read sample PDF</button>
       <p id="billStatus" role="status"></p>
 
       <div class="grid grid-2" style="gap:12px">
@@ -969,6 +970,16 @@ function renderLoan(cost, annualSavings) {
 }
 el("periodCount").addEventListener("change",buildBillRows);
 el("applyBills").addEventListener("click",applyBills);
+el("solarPdf").addEventListener("click",async()=>{
+  resetAll();
+  const bytes=Uint8Array.from(atob("JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTQyID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNTAgNzQwIFRkIChTYW1wbGUgZWxlY3RyaWNpdHkgc3RhdGVtZW50KSBUagowIC0yNSBUZCAoVG90YWwgY29uc3VtcHRpb246IDUyNiBrV2gpIFRqCjAgLTI1IFRkIChDdXJyZW50IGNoYXJnZXM6IEVDJCA0MjAuNTApIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTggMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAowMDAwMDAwMjQxIDAwMDAwIG4gCjAwMDAwMDAzMTEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA2IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgo1MDQKJSVFT0YK"),char=>char.charCodeAt(0));
+  await handleFile(new File([bytes],"sample-electricity.pdf",{type:"application/pdf"}));
+  if (el("bill01").value) {
+    el("bill00").value="2026-09";
+    el("tariff").value=".85";
+    state.tariff=.85;
+  }
+});
 el("solarExample").addEventListener("click",() => {
   resetAll();
   el("propName").value = "Saint Lucia example residence";
@@ -1180,7 +1191,7 @@ function buildBOM(c){
   push("Services & soft costs",
     `Installation labor (${panels} modules, ${inverterKw} kW inverter)`,
     `Crew, electrical rough-in, commissioning @ $${state.laborRate.toFixed(2)}/W`,
-    +(systemKw * state.laborRate).toFixed(2), "W", 1);
+    Math.round(systemKw * 1000), "W", state.laborRate);
 
   push("Services & soft costs",
     "Permitting & utility interconnection",
