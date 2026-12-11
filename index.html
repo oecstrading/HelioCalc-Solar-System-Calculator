@@ -362,14 +362,25 @@
   </div>
 
   <!-- ============ STEP 1 + 2 ============ -->
-  <section id="upload" class="grid grid-side" style="margin-bottom:20px">
+  <section class="card" style="margin-bottom:20px">
+  <div class="card-head"><div><h2>Caribbean solar design agent</h2><p>Upload a bill or enter recent billing periods to generate a preliminary proposal.</p></div></div>
+  <div class="grid grid-3">
+    <div class="field"><label for="island">Island</label><select id="island"><option value="lc">Saint Lucia</option><option value="gd">Grenada</option><option value="dm">Dominica</option><option value="kn">Saint Kitts and Nevis</option><option value="vc">Saint Vincent and the Grenadines</option><option value="other">Other jurisdiction</option></select></div>
+    <div class="field"><label for="currency">Proposal currency</label><select id="currency"><option>XCD</option><option>USD</option><option>BBD</option><option>JMD</option><option>TTD</option><option>EUR</option><option>BSD</option></select></div>
+    <div class="field"><label for="vendorQuote">Installed price in proposal currency</label><input id="vendorQuote" type="number" min="0.01" step="0.01" placeholder="Enter installer quote"></div>
+  </div>
+  <p id="islandContext"></p>
+  <div class="field"><label for="usableRoof">Usable mounting area (m²)</label><input id="usableRoof" type="number" min="1" step="any" placeholder="Optional site measurement"></div>
+  <p>Confirm site yield and equipment with your installer. The design and equipment schedule are for budgeting and site review. Verify roof dimensions, wind loading, service voltage, protection and utility interconnection before installation.</p>
+</section>
+<section id="upload" class="grid grid-side" style="margin-bottom:20px">
 
     <!-- Upload -->
     <div class="card">
       <div class="card-head">
         <div>
           <h2>1 · Upload your electricity bill</h2>
-          <p>PDF, JPG or PNG — we extract the monthly kWh and the amount charged.</p>
+          <p>Read PDF, JPG or PNG in your browser. Review consumption and current charges before applying them.</p>
         </div>
         <span class="badge dot" id="ocrBadge">Awaiting file</span>
       </div>
@@ -386,9 +397,13 @@
         <span class="fname" id="fileName">bill.pdf</span>
         <span class="fsize" id="fileSize">—</span>
       </div>
-      <div class="progress" id="progWrap" style="display:none"><i id="progBar"></i></div>
 
       <div class="divider-or">OR ENTER MANUALLY</div>
+      <div class="field"><label for="periodCount">Billing periods</label><select id="periodCount"><option>1</option><option>3</option><option>6</option></select></div>
+      <div id="billRows"></div>
+      <div class="field"><label for="fixedCharge">Fixed charges and other non-energy charges per bill</label><input id="fixedCharge" type="number" min="0" step="0.01" placeholder="Enter 0 if none"></div>
+      <button id="applyBills" class="btn btn-primary" type="button">Generate proposal from bills</button>
+      <p id="billStatus" role="status"></p>
 
       <div class="grid grid-2" style="gap:12px">
         <div class="field">
@@ -405,10 +420,10 @@
       </div>
 
       <div class="field">
-        <label for="tariff">Electricity tariff (price per kWh)</label>
+        <label for="tariff">Variable energy charge per kWh in proposal currency</label>
         <div class="input-suffix">
-          <input type="number" id="tariff" value="0.17" min="0.01" max="2" step="0.01" />
-          <span>$/kWh</span>
+          <input type="number" id="tariff" value="" min="0.0001" step="0.0001" />
+          <span>per kWh</span>
         </div>
       </div>
     </div>
@@ -476,12 +491,11 @@
     <div class="grid grid-2" style="margin-top:6px">
       <div>
         <div class="toggle-row">
-          <div>Battery storage <small>Adds a 13.5 kWh LFP battery for backup &amp; self-consumption</small></div>
+          <div>Battery storage <small>Include a 13.5 kWh battery allowance. Confirm critical loads and backup hours with your installer.</small></div>
           <label class="switch"><input type="checkbox" id="battery" /><i></i></label>
         </div>
         <div class="toggle-row">
-          <div>Include 30% tax credit <small>Federal Investment Tax Credit applied to gross cost</small></div>
-          <label class="switch"><input type="checkbox" id="itc" checked /><i></i></label>
+          <div>Self-consumption <small>Share of generated energy used on-site. Export value assumed zero.</small></div><input id="selfUse" aria-label="Self-consumption percent" type="number" min="0" max="100" value="60">
         </div>
       </div>
       <div>
@@ -504,7 +518,18 @@
   </section>
 
   <!-- ============ STEP 4: RESULTS ============ -->
-  <section id="results" style="margin-bottom:20px">
+  <section class="card" style="margin-bottom:20px">
+  <div class="card-head"><div><h2>Financing comparison</h2><p id="bankOffer"></p></div></div>
+  <label><input id="loan" type="checkbox"> Compare local bank financing with cash purchase</label>
+  <div id="loanInputs" class="grid grid-3" style="display:none">
+    <div class="field"><label for="down">Down payment (%)</label><input id="down" type="number" min="0" max="100" value="0"></div>
+    <div class="field"><label for="apr">Quoted annual interest rate (%)</label><input id="apr" type="number" min="0" step="0.01"></div>
+    <div class="field"><label for="term">Quoted repayment term (months)</label><input id="term" type="number" min="1" max="360" step="1"></div>
+    <div class="field"><label for="fees">Upfront bank fees and insurance</label><input id="fees" type="number" min="0" step="0.01" value="0"></div>
+  </div>
+  <div id="loanResult" class="summary-list" aria-live="polite"></div>
+</section>
+<section id="results" style="margin-bottom:20px">
     <div class="metrics" id="metrics"></div>
 
     <div class="grid grid-side" style="margin-top:20px">
@@ -530,7 +555,7 @@
         <div class="note" style="margin-top:16px">
           <span>⚠</span>
           <div>Estimates only. Actual results depend on weather, utility rate structure,
-               net-metering rules and final site survey.</div>
+               utility interconnection terms and final site survey.</div>
         </div>
       </div>
     </div>
@@ -552,7 +577,7 @@
   <section id="bom" class="card pad-0">
     <div class="card-head">
       <div>
-        <h2>5 · Bill of materials &amp; equipment</h2>
+        <h2>5 · Bill of materials (illustrative USD budget) &amp; equipment</h2>
         <p>Every line item required to build the design above.</p>
       </div>
       <span class="badge muted" id="bomCount">0 items</span>
@@ -603,12 +628,11 @@ const DEFAULT_USAGE = [720,640,610,580,690,880,1020,1050,900,700,620,700];
 
 const state = {
   usage: [...DEFAULT_USAGE],
-  tariff: 0.17,
+  tariff: 0,
   yieldFactor: 1450,
   panelWatt: 550,
   roofType: "comp",
   battery: false,
-  itc: true,
   shading: 8,
   laborRate: 1.15,
   propType: "home"
@@ -650,21 +674,19 @@ bind("yieldFactor","yieldFactor");
 bind("panelWatt","panelWatt");
 bind("roofType","roofType", v=>v);
 bind("battery","battery");
-bind("itc","itc");
+
 bind("shading","shading");
 bind("laborRate","laborRate");
 bind("propType","propType", v=>v);
 
 /* =========================================================
-   FILE UPLOAD + SIMULATED OCR
+   BILL UPLOAD AND REVIEW
    ========================================================= */
 const dropzone  = document.getElementById("dropzone");
 const fileInput = document.getElementById("fileInput");
 const fileRow   = document.getElementById("fileRow");
 const fileName  = document.getElementById("fileName");
 const fileSize  = document.getElementById("fileSize");
-const progWrap  = document.getElementById("progWrap");
-const progBar   = document.getElementById("progBar");
 const ocrBadge  = document.getElementById("ocrBadge");
 
 dropzone.addEventListener("click", () => fileInput.click());
@@ -679,49 +701,239 @@ fileInput.addEventListener("change", e => {
   if (e.target.files.length) handleFile(e.target.files[0]);
 });
 
-function handleFile(file){
-  fileName.textContent = file.name;
-  fileSize.textContent = (file.size/1024).toFixed(0) + " KB";
-  fileRow.classList.add("show");
-
-  ocrBadge.textContent = "Extracting…";
-  ocrBadge.className = "badge warn dot";
-  progWrap.style.display = "block";
-  progBar.style.width = "0%";
-
-  let p = 0;
-  const tick = setInterval(()=>{
-    p += Math.random()*22 + 8;
-    progBar.style.width = Math.min(p,100) + "%";
-    if (p >= 100){
-      clearInterval(tick);
-      setTimeout(runOCR, 280);
+const el = id => document.getElementById(id);
+const islands = {
+  lc: ["Saint Lucia", "LUCELEC", 1450],
+  gd: ["Grenada", "GRENLEC", 1475],
+  dm: ["Dominica", "DOMLEC", 1350],
+  kn: ["Saint Kitts and Nevis", "SKELEC / NEVLEC", 1500],
+  vc: ["Saint Vincent and the Grenadines", "VINLEC", 1450],
+  other: ["Other jurisdiction", "Confirm your electricity provider", 1450]
+};
+let readRequest = 0;
+let ocrWorker;
+let billBasis = "Sample consumption shown. Apply your bills to produce a customer proposal.";
+function money(value) {
+  return new Intl.NumberFormat("en", {style:"currency",currency:el("currency").value,currencyDisplay:"code"}).format(value);
+}
+function buildBillRows() {
+  const rows = el("billRows");
+  const previous = [...rows.querySelectorAll("input")].map(input => input.value);
+  rows.replaceChildren();
+  for (let i = 0; i < Number(el("periodCount").value); i++) {
+    const row = document.createElement("div");
+    row.className = "grid grid-3";
+    row.innerHTML = [
+      ["Billing month", "month", ""],
+      ["Energy (kWh)", "number", 'min="0" step="any"'],
+      ["Current charges", "number", 'min="0" step="0.01"']
+    ].map(([label,type,attributes],j) =>
+      '<div class="field"><label for="bill'+i+j+'">'+label+'</label><input id="bill'+i+j+'" type="'+type+'" '+attributes+'></div>'
+    ).join("");
+    rows.appendChild(row);
+    row.querySelectorAll("input").forEach((input,j) => input.value = previous[i*3+j] ?? "");
+  }
+}
+function applyBills() {
+  const periods = [...el("billRows").children].map(row => [...row.querySelectorAll("input")].map(input => input.value));
+  const fixed = el("fixedCharge").value;
+  const seen = new Set();
+  const usage = Array(12).fill(null);
+  let total = 0;
+  let days = 0;
+  let inferred = 0;
+  for (const [period,kwh,amount] of periods) {
+    const [year,month] = period.split("-").map(Number);
+    if (!period || !month || seen.has(month)) {
+      el("billStatus").textContent = "Enter a different billing month for each row.";
+      return;
     }
-  }, 180);
-}
-
-/**
- * Simulated OCR result.
- * In production this POSTs the file to an edge function that calls
- * Aurora Solar's Utility Bills API (or an LLM vision model) and returns
- * { months: [{month, kwh, amount}], tariff, confidence }.
- */
-function runOCR(){
-  // realistic seasonal profile with ±8% noise
-  state.usage = DEFAULT_USAGE.map(v => Math.round(v * (0.92 + Math.random()*0.16)));
-  MONTHS.forEach((m,i)=>{
-    document.getElementById("m"+i).value = state.usage[i];
-  });
-
-  // nudge tariff slightly to simulate extraction
-  state.tariff = +(0.155 + Math.random()*0.035).toFixed(3);
-  document.getElementById("tariff").value = state.tariff.toFixed(3);
-
-  ocrBadge.textContent = "Extracted · 96% confidence";
-  ocrBadge.className = "badge dot";
-
+    seen.add(month);
+    let energy = Number(kwh);
+    if (kwh === "") {
+      if (amount === "" || fixed === "" || !(state.tariff > 0) || Number(fixed) < 0 || Number(amount) < Number(fixed)) {
+        el("billStatus").textContent = "For each amount-only bill, enter a verified variable rate and the fixed charges. Use current charges without arrears.";
+        return;
+      }
+      energy = (Number(amount)-Number(fixed))/state.tariff;
+      inferred++;
+    }
+    if (!Number.isFinite(energy) || energy < 0) {
+      el("billStatus").textContent = "Enter valid nonnegative electricity usage.";
+      return;
+    }
+    usage[month-1] = Math.round(energy);
+    total += energy;
+    days += new Date(year,month,0).getDate();
+  }
+  if (!(total > 0)) {
+    el("billStatus").textContent = "Enter at least one billing period with positive usage.";
+    return;
+  }
+  state.usage = usage.map((value,i) => value ?? Math.round(total/days*new Date(2025,i+1,0).getDate()));
+  state.usage.forEach((value,i) => el("m"+i).value = value);
+  billBasis = periods.length + " billing period(s), " + inferred + " inferred from charges. Missing months estimated from average daily use.";
+  el("billStatus").textContent = billBasis;
   render();
+  el("results").scrollIntoView({behavior:"smooth"});
 }
+function loadOCR() {
+  if (!ocrWorker) {
+    ocrWorker = new Promise((resolve,reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js";
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.appendChild(script);
+    }).then(() => globalThis.Tesseract.createWorker("eng")).catch(error => {
+      ocrWorker = undefined;
+      throw error;
+    });
+  }
+  return ocrWorker;
+}
+async function readBill(file) {
+  if (/\.pdf$/i.test(file.name)) {
+    const pdf = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+    pdf.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+    const doc = await pdf.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise;
+    try {
+      const pages = [];
+      for (let i=1; i<=Math.min(doc.numPages,3); i++) {
+        const page = await doc.getPage(i);
+        const content = await page.getTextContent();
+        const extracted = content.items.map(item => (item.str ?? "")+(item.hasEOL ? "\n" : " ")).join("");
+        if (/\bkwh\b/i.test(extracted)) {
+          pages.push(extracted);
+          continue;
+        }
+        const viewport = page.getViewport({scale:1.5});
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+        pages.push((await (await loadOCR()).recognize(canvas)).data.text);
+      }
+      return pages.join("\n");
+    } finally { await doc.destroy(); }
+  }
+  return (await (await loadOCR()).recognize(file)).data.text;
+}
+function unambiguousNumber(text, pattern) {
+  const candidates = [...new Set([...text.matchAll(pattern)].map(match => Number(match[1].replaceAll(",",""))))];
+  return candidates.length === 1 ? candidates[0] : "";
+}
+async function handleFile(file) {
+  const request = ++readRequest;
+  if (!/\.(pdf|png|jpe?g)$/i.test(file.name) || file.size > 10*1024*1024) {
+    ocrBadge.textContent = "Choose a PDF, JPG or PNG under 10 MB";
+    return;
+  }
+  fileName.textContent = file.name;
+  fileSize.textContent = Math.ceil(file.size/1024) + " KB";
+  fileRow.classList.add("show");
+  ocrBadge.textContent = "Reading bill…";
+  try {
+    const extracted = await readBill(file);
+    if (request !== readRequest) return;
+    const kwh = unambiguousNumber(extracted, /\b(?:electricity usage|energy used|total consumption|consumption|units consumed|total kwh)\s*(?:\(kwh\))?\s*[:=-]?\s*([\d,]+(?:\.\d+)?)/gi);
+    const amount = unambiguousNumber(extracted, /\b(?:current charges|new charges|current bill)\s*[:=-]?\s*(?:EC|XC|US|TT|BB)?\$?\s*([\d,]+(?:\.\d+)?)/gi);
+    const rows = [...el("billRows").children];
+    const row = rows.find(item => [...item.querySelectorAll("input")].every(input => !input.value));
+    if (row) {
+      const [, usage, charges] = row.querySelectorAll("input");
+      usage.value = kwh;
+      charges.value = amount;
+    }
+    ocrBadge.textContent = kwh !== "" || amount !== "" ? "Review extracted values" : "Manual review needed";
+    el("billStatus").textContent = row ? "Confirm the billing month, usage and current charges against the bill before generating." : "All rows contain data. Clear a row before importing another bill.";
+  } catch {
+    if (request !== readRequest) return;
+    ocrBadge.textContent = "Unable to read bill";
+    el("billStatus").textContent = "Enter the bill’s usage or current charges in the form.";
+  }
+}
+function renderIsland() {
+  const [name, utility] = islands[el("island").value];
+  el("islandContext").textContent = name + " · " + utility + " · Solar-yield preset is illustrative. Update from a site estimate.";
+  el("bankOffer").replaceChildren();
+  if (el("island").value === "lc") {
+    const link = document.createElement("a");
+    link.href = "https://www.bankofsaintlucia.com/p/solar-pv-system";
+    link.textContent = "Bank of Saint Lucia Solar PV System Loan";
+    el("bankOffer").append(link, " · Check availability and request a written quote for your project.");
+  } else {
+    el("bankOffer").textContent = "Enter terms from a written quote from your local bank or credit union.";
+  }
+}
+function payment(principal, annualPercent, months) {
+  const rate = annualPercent/1200;
+  return rate ? principal*rate/(-Math.expm1(-months*Math.log1p(rate))) : principal/months;
+}
+function renderLoan(cost, annualSavings) {
+  const enabled = el("loan").checked;
+  el("loanInputs").style.display = enabled ? "" : "none";
+  el("loanResult").replaceChildren();
+  if (!enabled) return;
+  const inputs = ["down","apr","term","fees"].map(el);
+  if (!(cost > 0) || inputs.some(input => !input.validity.valid || input.value === "")) {
+    el("loanResult").textContent = "Enter the installed quote and valid written loan terms to compare payments.";
+    return;
+  }
+  const [down,apr,months,fees] = inputs.map(input => Number(input.value));
+  const deposit = cost*down/100;
+  const principal = cost-deposit;
+  const monthly = payment(principal,apr,months);
+  const items = [
+    ["Cash purchase",money(cost)],
+    ["Loan principal",money(principal)],
+    ["Upfront payment with fees",money(deposit+fees)],
+    ["Estimated monthly instalment",money(monthly)],
+    ["Total interest",money(monthly*months-principal)],
+    ["Total paid including deposit and fees",money(deposit+fees+monthly*months)],
+    ["Estimated monthly energy savings less instalment",annualSavings === null ? "Enter verified rate" : money(annualSavings/12-monthly)]
+  ];
+  items.forEach(([label,value]) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    const title = document.createElement("span");
+    const amount = document.createElement("b");
+    title.textContent = label;
+    amount.textContent = value;
+    row.append(title,amount);
+    el("loanResult").append(row);
+  });
+}
+el("periodCount").addEventListener("change",buildBillRows);
+el("applyBills").addEventListener("click",applyBills);
+el("island").addEventListener("change",() => {
+  const id = el("island").value;
+  if (id !== "other" && el("currency").value !== "XCD") {
+    el("currency").value = "XCD";
+    el("currency").dispatchEvent(new Event("change"));
+  }
+  state.yieldFactor = islands[id][2];
+  el("yieldFactor").value = state.yieldFactor;
+  state.tariff = 0;
+  el("tariff").value = "";
+  el("vendorQuote").value = "";
+  el("apr").value = "";
+  el("term").value = "";
+  renderIsland();
+  render();
+});
+el("currency").addEventListener("change",() => {
+  state.tariff = 0;
+  el("tariff").value = "";
+  el("vendorQuote").value = "";
+  el("fixedCharge").value = "";
+  el("billRows").querySelectorAll('input[id$="2"]').forEach(input => input.value = "");
+  el("fees").value = "0";
+  render();
+});
+["vendorQuote","usableRoof","selfUse","loan","down","apr","term","fees"].forEach(id => el(id).addEventListener("input",render));
+buildBillRows();
+renderIsland();
 
 /* =========================================================
    CORE CALCULATIONS
@@ -731,18 +943,18 @@ function compute(){
   const avgMonthly = annualKwh / 12;
 
   // Derate production for shading before sizing so the array is not overbuilt
-  const effectiveYield = state.yieldFactor * (1 - state.shading/100);
+  const effectiveYield = Math.max(1,state.yieldFactor) * (1 - Math.min(99,Math.max(0,state.shading))/100);
   const rawKw = annualKwh / effectiveYield;
 
   const panelKw = state.panelWatt / 1000;
-  const panels = Math.max(1, Math.ceil(rawKw / panelKw));
+  const panels = Math.max(0, Math.ceil(rawKw / panelKw));
   const systemKw = +(panels * panelKw).toFixed(2);
 
   const annualProduction = Math.round(systemKw * effectiveYield);
-  const offsetPct = annualKwh > 0 ? Math.min(999, (annualProduction/annualKwh)*100) : 0;
+  const offsetPct = annualKwh > 0 ? (annualProduction/annualKwh)*100 : 0;
 
   // Inverter: next standard size, DC/AC ratio target 1.0–1.25
-  const inverterKw = pickInverter(systemKw);
+  const inverterKw = systemKw > 0 ? pickInverter(systemKw) : 0;
 
   const roofAreaM2 = +(panels * 2.58).toFixed(1); // ~2.58 m² per 550W-class module incl. spacing
 
@@ -757,7 +969,8 @@ function pickInverter(kw){
 
 /* -------- BOM GENERATOR -------- */
 function buildBOM(c){
-  const { panels, systemKw, inverterKw, battery } = c;
+  const { panels, systemKw, inverterKw } = c;
+  const { battery } = state;
   const items = [];
   const push = (cat, name, note, qty, unit, unitPrice) =>
     items.push({ cat, name, note, qty: Math.round(qty*100)/100, unit, unitPrice, ext: qty*unitPrice });
@@ -772,7 +985,7 @@ function buildBOM(c){
   const invType = battery ? "Hybrid" : "String";
   push("Inverter & power electronics",
     `${inverterKw} kW ${invType} inverter`,
-    "2 × MPPT · 97.5% efficiency · split-phase output",
+    "2 × MPPT · 97.5% efficiency · confirm site service compatibility",
     1, "ea", Math.round(inverterKw * 180));
 
   push("Inverter & power electronics",
@@ -782,7 +995,7 @@ function buildBOM(c){
 
   push("Inverter & power electronics",
     "AC disconnect switch",
-    "60 A · NEMA 3R · lockable",
+    "Rating and enclosure subject to site design",
     1, "ea", 120);
 
   push("Inverter & power electronics",
@@ -835,7 +1048,7 @@ function buildBOM(c){
   /* --- Electrical BOS --- */
   const dcCable = Math.ceil(panels * 6);
   push("Electrical BOS",
-    "DC solar cable, 10 AWG (UV-rated)",
+    "DC solar cable allowance",
     "Tinned copper · 1500 V · black/red pairs",
     dcCable, "m", 2.40);
 
@@ -845,8 +1058,8 @@ function buildBOM(c){
     panels + 2, "pair", 4.50);
 
   push("Electrical BOS",
-    "AC cable, 8 AWG",
-    "THWN-2 copper, 4-wire",
+    "AC cable allowance",
+    "Conductor size and type subject to site design",
     25, "m", 6.00);
 
   push("Electrical BOS",
@@ -855,7 +1068,7 @@ function buildBOM(c){
     30, "m", 4.50);
 
   push("Electrical BOS",
-    "Rapid shutdown device (NEC 690.12)",
+    "Rapid shutdown allowance where required",
     "Module-level transmitter + initiator",
     1, "ea", 210);
 
@@ -885,7 +1098,7 @@ function buildBOM(c){
 
   push("Services & soft costs",
     "Permitting & utility interconnection",
-    "Building permit, inspection, net-metering application",
+    "Permit, inspection and utility application allowances",
     1, "ea", 850);
 
   push("Services & soft costs",
@@ -901,23 +1114,26 @@ function buildBOM(c){
    ========================================================= */
 function render(){
   const c = compute();
-  const bom = buildBOM(c);
+  const bom = c.panels ? buildBOM(c) : [];
   const gross = bom.reduce((s,i)=>s+i.ext,0);
 
-  renderMetrics(c, gross);
+  const quote = el("vendorQuote");
+  const cost = quote.validity.valid && Number(quote.value) > 0 ? Number(quote.value) : null;
+  renderMetrics(c, cost);
   renderChart(c);
-  renderFinancials(c, gross);
+  renderFinancials(c, cost);
+  renderLoan(cost, estimatedSavings(c));
   renderDesign(c);
   renderBOM(bom, gross);
 
   document.getElementById("annualBadge").textContent =
     c.annualKwh.toLocaleString() + " kWh / yr";
+  document.getElementById("annualBadge").title = billBasis;
 }
 
 function renderMetrics(c, gross){
-  const netCost = state.itc ? gross * 0.70 : gross;
-  const year1 = Math.min(c.annualProduction, c.annualKwh) * state.tariff;
-  const payback = year1 > 0 ? netCost / year1 : 0;
+  const year1 = estimatedSavings(c);
+  const payback = year1 > 0 && gross > 0 ? gross / year1 : null;
 
   document.getElementById("metrics").innerHTML = `
     <div class="metric accent">
@@ -931,19 +1147,19 @@ function renderMetrics(c, gross){
       <div class="s">${c.annualProduction.toLocaleString()} kWh / yr</div>
     </div>
     <div class="metric">
-      <div class="k">Bill offset</div>
+      <div class="k">Production / usage</div>
       <div class="v">${c.offsetPct.toFixed(0)}<small>%</small></div>
       <div class="s">of ${c.annualKwh.toLocaleString()} kWh usage</div>
     </div>
     <div class="metric solar">
       <div class="k">Net investment</div>
-      <div class="v">$${Math.round(netCost).toLocaleString()}</div>
-      <div class="s">${state.itc ? "after 30% tax credit" : "before incentives"}</div>
+      <div class="v">${gross ? money(gross) : "Enter quote"}</div>
+      <div class="s">Installed price</div>
     </div>
     <div class="metric">
       <div class="k">Simple payback</div>
-      <div class="v">${payback.toFixed(1)} <small>yrs</small></div>
-      <div class="s">Year-1 savings $${Math.round(year1).toLocaleString()}</div>
+      <div class="v">${payback === null ? "—" : payback.toFixed(1) + " years"}</div>
+      <div class="s">${year1 === null ? "Enter verified energy rate" : "Estimated year-one savings " + money(year1)}</div>
     </div>
   `;
 }
@@ -965,37 +1181,25 @@ function renderChart(c){
   }).join("");
 }
 
-function renderFinancials(c, gross){
-  const itcAmt = state.itc ? gross * 0.30 : 0;
-  const netCost = gross - itcAmt;
-
-  // 25-year model: 0.5%/yr degradation, 2.5%/yr tariff escalation
-  let lifetime = 0, paybackYear = null, cum = -netCost;
-  for (let y=1; y<=25; y++){
-    const deg = Math.pow(0.995, y-1);
-    const price = state.tariff * Math.pow(1.025, y-1);
-    const savings = Math.min(c.annualProduction * deg, c.annualKwh) * price;
-    lifetime += savings;
-    cum += savings;
-    if (paybackYear === null && cum >= 0) paybackYear = y;
-  }
-  const year1 = Math.min(c.annualProduction, c.annualKwh) * state.tariff;
-
-  document.getElementById("finList").innerHTML = `
-    <div class="row"><span>System gross cost</span><b>$${Math.round(gross).toLocaleString()}</b></div>
-    <div class="row rebate"><span>Federal tax credit (30%)</span><b>− $${Math.round(itcAmt).toLocaleString()}</b></div>
-    <div class="row total"><span>Net out-of-pocket</span><b>$${Math.round(netCost).toLocaleString()}</b></div>
-    <div class="row"><span>Year-1 energy savings</span><b>$${Math.round(year1).toLocaleString()}</b></div>
-    <div class="row"><span>Payback period</span><b>${paybackYear ? paybackYear + " years" : "25+ years"}</b></div>
-    <div class="row"><span>25-yr cumulative savings</span><b>$${Math.round(lifetime).toLocaleString()}</b></div>
-    <div class="row total"><span>25-yr net benefit</span><b>$${Math.round(lifetime - netCost).toLocaleString()}</b></div>
-    <div class="row"><span>Cost per watt (installed)</span><b>$${(gross/(c.systemKw*1000)).toFixed(2)} / W</b></div>
+function estimatedSavings(c) {
+  const share = Math.min(100,Math.max(0,Number(el("selfUse").value)))/100;
+  return state.tariff > 0 ? Math.min(c.annualProduction*share,c.annualKwh)*state.tariff : null;
+}
+function renderFinancials(c, cost) {
+  const savings = estimatedSavings(c);
+  el("finList").innerHTML = `
+    <div class="row"><span>Installed cash price</span><b>${cost ? money(cost) : "Awaiting installer quote"}</b></div>
+    <div class="row"><span>Year-one energy savings</span><b>${savings === null ? "Awaiting energy rate" : money(savings)}</b></div>
+    <div class="row"><span>Savings basis</span><b>On-site consumption only</b></div>
+    <div class="row"><span>Demand basis</span><b>${billBasis}</b></div>
+    <div class="row"><span>Monthly production chart</span><b>Illustrative seasonal distribution</b></div>
   `;
 }
-
 function renderDesign(c){
-  const batteryKw = state.battery ? "13.5 kWh LFP" : "None";
-  const type = state.battery ? "Hybrid grid-tied + storage" : "Grid-tied net-metered";
+  const batteryKw = state.battery ? "13.5 kWh LFP allowance" : "None";
+  const roof = Number(el("usableRoof").value);
+  const fit = roof > 0 ? (roof >= c.roofAreaM2 ? "Within entered area allowance" : "Exceeds entered mounting area") : "Measure usable mounting area";
+  const type = state.battery ? "Hybrid grid-tied + storage" : "Grid-tied concept";
 
   document.getElementById("designBadge").textContent = type;
 
@@ -1005,7 +1209,8 @@ function renderDesign(c){
       <div style="font-size:15px;font-weight:650;margin-top:4px">${c.systemKw.toFixed(2)} kW DC</div>
       <div class="spec-chips">
         <span>${c.panels} × ${state.panelWatt} W</span>
-        <span>${c.roofAreaM2} m² roof area</span>
+        <span>${c.roofAreaM2} m² indicative mounting area</span>
+        <span>${fit}</span>
         <span>${state.shading}% derate</span>
       </div>
     </div>
@@ -1013,7 +1218,7 @@ function renderDesign(c){
       <div class="k" style="font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)">Inverter</div>
       <div style="font-size:15px;font-weight:650;margin-top:4px">${c.inverterKw} kW</div>
       <div class="spec-chips">
-        <span>DC/AC ${(c.systemKw/c.inverterKw).toFixed(2)}</span>
+        <span>DC/AC ${c.inverterKw ? (c.systemKw/c.inverterKw).toFixed(2) : "—"}</span>
         <span>${state.battery ? "Hybrid" : "String"}</span>
         <span>2 × MPPT</span>
       </div>
@@ -1061,19 +1266,31 @@ function renderBOM(bom, gross){
 function resetAll(){
   state.usage = [...DEFAULT_USAGE];
   MONTHS.forEach((m,i)=> document.getElementById("m"+i).value = state.usage[i]);
-  state.tariff = 0.17; document.getElementById("tariff").value = "0.17";
+  state.tariff = 0; el("tariff").value = "";
+  readRequest++;
+  billBasis = "Sample consumption shown. Apply your bills to produce a customer proposal.";
+  el("island").value = "lc";
+  el("currency").value = "XCD";
+  el("periodCount").value = "1";
+  el("billRows").replaceChildren();
+  buildBillRows();
+  ["vendorQuote","usableRoof","fixedCharge","apr","term","fileInput"].forEach(id => el(id).value = "");
+  el("billStatus").textContent = "";
+  el("loan").checked = false;
+  el("down").value = "0";
+  el("fees").value = "0";
+  el("selfUse").value = "60";
+  renderIsland();
   state.yieldFactor = 1450; document.getElementById("yieldFactor").value = "1450";
   state.panelWatt = "550"; document.getElementById("panelWatt").value = "550";
   state.battery = false; document.getElementById("battery").checked = false;
-  state.itc = true; document.getElementById("itc").checked = true;
+  
   state.shading = 8; document.getElementById("shading").value = "8";
   state.laborRate = 1.15; document.getElementById("laborRate").value = "1.15";
   document.getElementById("roofType").value = "comp"; state.roofType = "comp";
   document.getElementById("propType").value = "home"; state.propType = "home";
   document.getElementById("propName").value = "Maple Street Residence";
   document.getElementById("fileRow").classList.remove("show");
-  document.getElementById("progWrap").style.display = "none";
-  document.getElementById("progBar").style.width = "0%";
   const b = document.getElementById("ocrBadge");
   b.textContent = "Awaiting file"; b.className = "badge dot";
   render();
